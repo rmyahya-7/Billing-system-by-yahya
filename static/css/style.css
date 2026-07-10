@@ -1,0 +1,351 @@
+/* ==========================================
+   APEXBILL CUSTOM DESIGN SYSTEM & STYLE
+   ========================================== */
+
+/* 1. Root Tokens (Default Light Theme) */
+:root {
+    --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+    
+    /* Branding Colors */
+    --primary-color: #0d6efd;
+    --primary-hover: #0b5ed7;
+    --primary-rgb: 13, 110, 253;
+    
+    /* Backgrounds & Canvas */
+    --bg-app: #f4f6f9;
+    --bg-card: #ffffff;
+    --bg-sidebar: #0f172a; /* Dark sleek sidebar always */
+    --bg-navbar: #ffffff;
+    
+    /* Borders & Accents */
+    --border-color: #e2e8f0;
+    
+    /* Typography Colors */
+    --text-primary: #1e293b;
+    --text-secondary: #64748b;
+    --text-muted: #94a3b8;
+    
+    /* Shadows */
+    --shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.05), 0 1px 2px 0 rgba(0, 0, 0, 0.03);
+    --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.03);
+    --shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.05), 0 4px 6px -2px rgba(0, 0, 0, 0.03);
+    
+    /* Special Gradients */
+    --gradient-primary: linear-gradient(135deg, #0d6efd, #0056b3);
+    --gradient-success: linear-gradient(135deg, #198754, #146c43);
+    --gradient-warning: linear-gradient(135deg, #ffc107, #d39e00);
+    --gradient-danger: linear-gradient(135deg, #dc3545, #a71d2a);
+    
+    /* Custom Scrollbar */
+    --scrollbar-track: #f1f5f9;
+    --scrollbar-thumb: #cbd5e1;
+}
+
+/* 2. Root Tokens (Dark Theme Overrides) */
+[data-bs-theme="dark"] {
+    --bg-app: #090d16;
+    --bg-card: #111827;
+    --bg-navbar: #111827;
+    --border-color: #1f2937;
+    
+    --text-primary: #f3f4f6;
+    --text-secondary: #9ca3af;
+    --text-muted: #6b7280;
+    
+    --scrollbar-track: #1f2937;
+    --scrollbar-thumb: #374151;
+}
+
+/* General Layout & Core Styles */
+body {
+    font-family: var(--font-sans);
+    background-color: var(--bg-app);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+/* Custom Scrollbar Styles */
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+}
+::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 4px;
+}
+
+/* App Container and Grid Layout */
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+    width: 100vw;
+}
+
+/* Sidebar Styling */
+.sidebar-nav {
+    width: 260px;
+    background-color: var(--bg-sidebar);
+    color: #f8fafc;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    z-index: 1000;
+    transition: transform 0.3s ease;
+}
+
+.sidebar-nav.show {
+    transform: translateX(0);
+}
+
+.sidebar-header .brand-text {
+    background: linear-gradient(to right, #60a5fa, #3b82f6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.sidebar-menu .nav-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: #94a3b8;
+    padding: 12px 16px;
+    border-radius: 8px;
+    font-weight: 500;
+    transition: all 0.2s ease;
+    text-decoration: none;
+    margin-bottom: 2px;
+}
+
+.sidebar-menu .nav-link:hover {
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.05);
+}
+
+.sidebar-menu .nav-link.active {
+    color: #ffffff;
+    background-color: var(--primary-color);
+}
+
+.sidebar-menu .nav-link i {
+    font-size: 1.2rem;
+}
+
+/* Workspace Area */
+.workspace-area {
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    min-width: 0;
+}
+
+.workspace-navbar {
+    background-color: var(--bg-navbar);
+    border-color: var(--border-color) !important;
+}
+
+.bg-card {
+    background-color: var(--bg-card) !important;
+}
+
+/* Bootstrap Alert overrides */
+.alert {
+    border-radius: 8px;
+}
+
+/* Cards Design */
+.card {
+    background-color: var(--bg-card);
+    border-color: var(--border-color);
+    border-radius: 12px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* KPI Cards Layout */
+.dashboard-kpi-card {
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.dashboard-kpi-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-md) !important;
+}
+
+.bg-light-primary { background-color: rgba(13, 110, 253, 0.1); }
+.bg-light-success { background-color: rgba(25, 135, 84, 0.1); }
+.bg-light-warning { background-color: rgba(255, 193, 7, 0.1); }
+.bg-light-danger { background-color: rgba(220, 53, 69, 0.1); }
+
+.bg-primary-gradient { background: var(--gradient-primary); }
+.bg-success-gradient { background: var(--gradient-success); }
+.bg-warning-gradient { background: var(--gradient-warning); }
+.bg-danger-gradient { background: var(--gradient-danger); }
+
+/* Theme Toggles Visuals */
+.btn-icon-theme {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+[data-bs-theme="dark"] .d-none-dark {
+    display: none !important;
+}
+
+[data-bs-theme="light"] .d-none-light {
+    display: none !important;
+}
+
+/* Custom dialogues overlay */
+.custom-dialog-modal {
+    width: 100%;
+    max-width: 550px;
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+}
+
+.custom-dialog-modal::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(4px);
+}
+
+/* Billing autocomplete matching */
+.autocomplete-dropdown {
+    position: absolute;
+    width: calc(100% - 24px);
+    background-color: var(--bg-card);
+    border: 1px solid var(--border-color);
+    max-height: 250px;
+    overflow-y: auto;
+    z-index: 1050;
+    top: 100%;
+    left: 12px;
+}
+
+.autocomplete-item {
+    transition: background-color 0.15s ease;
+}
+
+.autocomplete-item:hover {
+    background-color: rgba(13, 110, 253, 0.05);
+    cursor: pointer;
+}
+
+/* Auth Login Screen Card */
+.auth-layout {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+}
+
+.auth-card-wrapper {
+    width: 100%;
+    max-width: 850px;
+}
+
+.auth-card {
+    border-radius: 16px;
+    background-color: var(--bg-card);
+}
+
+.branding-panel {
+    background: var(--gradient-primary);
+}
+
+.bg-white-10 {
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Utility Animations */
+.animate-fade-in {
+    animation: fadeIn 0.4s ease forwards;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================
+   MEDIA PRINT INVOICE ADJUSTMENTS
+   ========================================== */
+@media print {
+    /* Hide layout elements during print */
+    .sidebar-nav, 
+    .workspace-navbar,
+    .d-print-none,
+    .btn,
+    footer,
+    header {
+        display: none !important;
+    }
+
+    body {
+        background-color: #ffffff !important;
+        color: #000000 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .app-layout {
+        display: block !important;
+    }
+
+    .workspace-area {
+        padding: 0 !important;
+        display: block !important;
+    }
+
+    .workspace-content {
+        padding: 0 !important;
+    }
+
+    .invoice-container {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+
+    .table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+    }
+
+    .table th {
+        background-color: #f3f4f6 !important;
+        color: #000000 !important;
+        border: 1px solid #d1d5db !important;
+    }
+
+    .table td {
+        border: 1px solid #e5e7eb !important;
+    }
+}
+
+/* Mobile responsive fixes */
+@media (max-width: 991.98px) {
+    .sidebar-nav {
+        position: fixed;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        transform: translateX(-100%);
+    }
+    
+    .sidebar-nav.show {
+        transform: translateX(0);
+        box-shadow: 0 0 20px rgba(0,0,0,0.3);
+    }
+}

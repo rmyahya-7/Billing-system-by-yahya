@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Billing Management System{% endblock %}</title>
+    <!-- Prevent FOUC: Set color scheme from localStorage early -->
+    <meta name="color-scheme" content="light dark">
+    <script>
+        {
+            const savedTheme = localStorage.getItem("color-scheme");
+            if (savedTheme) {
+                document.querySelector('meta[name="color-scheme"]').content = savedTheme;
+                document.documentElement.setAttribute('data-bs-theme', savedTheme);
+            } else {
+                const systemPrefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+                const activeTheme = systemPrefersDark ? 'dark' : 'light';
+                document.documentElement.setAttribute('data-bs-theme', activeTheme);
+            }
+        }
+    </script>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Google Fonts - Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Custom Style CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block head %}{% endblock %}
+</head>
+<body>
+
+    <!-- Dynamic Toast Notification Container -->
+    <div id="toastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1100;"></div>
+
+    {% if session.get('user_id') %}
+    <!-- App Container when Authenticated -->
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar-nav" id="sidebar">
+            <div class="sidebar-header d-flex align-items-center justify-content-between p-3 border-bottom">
+                <a href="{{ url_for('main.dashboard') }}" class="brand-link d-flex align-items-center gap-2 text-decoration-none">
+                    <div class="brand-logo-icon">
+                        <i class="bi bi-wallet2 fs-4 text-primary"></i>
+                    </div>
+                    <span class="brand-text fw-bold fs-5">ApexBill</span>
+                </a>
+                <button class="btn btn-sm btn-link d-lg-none text-body" onclick="toggleSidebar()">
+                    <i class="bi bi-x-lg fs-5"></i>
+                </button>
+            </div>
+            
+            <nav class="sidebar-menu p-3 flex-grow-1">
+                <ul class="nav flex-column gap-1">
+                    <li class="nav-item">
+                        <a href="{{ url_for('main.dashboard') }}" class="nav-link {% if request.path == url_for('main.dashboard') or request.path == '/' %}active{% endif %}">
+                            <i class="bi bi-speedometer2"></i>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('billing.billing_page') }}" class="nav-link {% if request.path == url_for('billing.billing_page') %}active{% endif %}">
+                            <i class="bi bi-receipt-cutoff"></i>
+                            <span>New Invoice</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('products.list_products') }}" class="nav-link {% if request.path == url_for('products.list_products') %}active{% endif %}">
+                            <i class="bi bi-box-seam"></i>
+                            <span>Products</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('customers.list_customers') }}" class="nav-link {% if request.path == url_for('customers.list_customers') %}active{% endif %}">
+                            <i class="bi bi-people"></i>
+                            <span>Customers</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('billing.billing_history') }}" class="nav-link {% if request.path == url_for('billing.billing_history') %}active{% endif %}">
+                            <i class="bi bi-clock-history"></i>
+                            <span>Invoices History</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="{{ url_for('reports.reports_page') }}" class="nav-link {% if request.path == url_for('reports.reports_page') %}active{% endif %}">
+                            <i class="bi bi-graph-up-arrow"></i>
+                            <span>Sales Reports</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+
+            <div class="sidebar-footer p-3 border-top d-flex align-items-center justify-content-between">
+                <div class="user-profile d-flex align-items-center gap-2">
+                    <div class="avatar bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fw-bold" style="width: 32px; height: 32px;">
+                        A
+                    </div>
+                    <div class="profile-info overflow-hidden">
+                        <div class="fw-semibold text-truncate small">{{ session.get('username', 'Admin') }}</div>
+                        <div class="text-muted text-truncate" style="font-size: 0.75rem;">Administrator</div>
+                    </div>
+                </div>
+                <a href="{{ url_for('auth.logout') }}" class="btn btn-outline-danger btn-sm p-1 border-0" title="Logout">
+                    <i class="bi bi-box-arrow-right fs-5"></i>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Workspace Area -->
+        <main class="workspace-area flex-grow-1">
+            <!-- Top Navbar -->
+            <header class="workspace-navbar d-flex align-items-center justify-content-between px-4 py-3 border-bottom sticky-top">
+                <div class="navbar-left d-flex align-items-center gap-3">
+                    <button class="btn btn-light d-lg-none" onclick="toggleSidebar()">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <h5 class="mb-0 fw-semibold">{% block page_title %}Dashboard{% endblock %}</h5>
+                </div>
+                
+                <div class="navbar-right d-flex align-items-center gap-3">
+                    <!-- Theme Toggle -->
+                    <button class="btn btn-icon-theme btn-light rounded-circle" id="themeToggleBtn" onclick="toggleColorTheme()" title="Toggle Light/Dark Mode">
+                        <i class="bi bi-sun fs-5 d-none-dark"></i>
+                        <i class="bi bi-moon fs-5 d-none-light"></i>
+                    </button>
+                    <!-- User Dropdown (Simple visual trigger) -->
+                    <div class="text-muted small d-none d-sm-block">
+                        <span class="badge bg-label-primary px-3 py-2">Role: Admin</span>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Scrollable Page Content -->
+            <div class="workspace-content p-4">
+                <!-- Flash Messages -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show border-0 shadow-sm" role="alert">
+                                <i class="bi {% if category == 'success' %}bi-check-circle{% elif category == 'danger' %}bi-exclamation-triangle{% else %}bi-info-circle{% endif %} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+            </div>
+        </main>
+    </div>
+    {% else %}
+    <!-- Layout for Unauthenticated Users (Login Screen) -->
+    <div class="auth-layout d-flex align-items-center justify-content-center min-vh-100 p-4">
+        {% block auth_content %}{% endblock %}
+    </div>
+    {% endif %}
+
+    <!-- Bootstrap Bundle JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Custom Core JS -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script>
+        // Collapsible Sidebar trigger
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('show');
+        }
+
+        // Standard dynamic notification toast helper
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toastEl = document.createElement('div');
+            toastEl.className = `toast align-items-center text-white bg-${type} border-0 shadow-sm`;
+            toastEl.setAttribute('role', 'alert');
+            toastEl.setAttribute('aria-live', 'assertive');
+            toastEl.setAttribute('aria-atomic', 'true');
+            
+            toastEl.innerHTML = `
+                <div class="d-flex">
+                    <div class="toast-body d-flex align-items-center gap-2">
+                        <i class="bi ${type === 'success' ? 'bi-check-circle-fill' : type === 'danger' ? 'bi-x-circle-fill' : 'bi-info-circle-fill'}"></i>
+                        <span>${message}</span>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+            `;
+            container.appendChild(toastEl);
+            const bsToast = new bootstrap.Toast(toastEl, { delay: 4000 });
+            bsToast.show();
+            
+            toastEl.addEventListener('hidden.bs.toast', () => {
+                toastEl.remove();
+            });
+        }
+    </script>
+    {% block scripts %}{% endblock %}
+</body>
+</html>

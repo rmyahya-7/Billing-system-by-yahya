@@ -1,0 +1,219 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - ApexBill{% endblock %}
+{% block page_title %}Dashboard Overview{% endblock %}
+
+{% block content %}
+<!-- KPI Stats Section -->
+<div class="row g-4 mb-4">
+    <!-- Total Products Card -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm dashboard-kpi-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-light-primary text-primary rounded-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="bi bi-box-seam fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1 small fw-semibold text-uppercase tracking-wider">Total Products</h6>
+                    <h3 class="fw-bold mb-0">{{ total_products }}</h3>
+                </div>
+            </div>
+            <a href="{{ url_for('products.list_products') }}" class="stretched-link text-decoration-none mt-3 d-block text-primary small fw-medium">
+                View inventory <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Total Invoices Card -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm dashboard-kpi-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-light-success text-success rounded-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="bi bi-receipt-cutoff fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1 small fw-semibold text-uppercase tracking-wider">Total Invoices</h6>
+                    <h3 class="fw-bold mb-0">{{ total_bills }}</h3>
+                </div>
+            </div>
+            <a href="{{ url_for('billing.billing_history') }}" class="stretched-link text-decoration-none mt-3 d-block text-success small fw-medium">
+                View history <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Today's Sales Card -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm dashboard-kpi-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-light-warning text-warning rounded-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="bi bi-currency-dollar fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1 small fw-semibold text-uppercase tracking-wider">Today's Sales</h6>
+                    <h3 class="fw-bold mb-0">{{ today_sales | currency }}</h3>
+                </div>
+            </div>
+            <a href="{{ url_for('reports.reports_page') }}" class="stretched-link text-decoration-none mt-3 d-block text-warning small fw-medium">
+                View details <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Total Revenue Card -->
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="card border-0 shadow-sm dashboard-kpi-card p-3 h-100 position-relative overflow-hidden">
+            <div class="d-flex align-items-center gap-3">
+                <div class="kpi-icon bg-light-danger text-danger rounded-3 d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                    <i class="bi bi-cash-stack fs-4"></i>
+                </div>
+                <div>
+                    <h6 class="text-muted mb-1 small fw-semibold text-uppercase tracking-wider">Total Revenue</h6>
+                    <h3 class="fw-bold mb-0">{{ total_revenue | currency }}</h3>
+                </div>
+            </div>
+            <a href="{{ url_for('reports.reports_page') }}" class="stretched-link text-decoration-none mt-3 d-block text-danger small fw-medium">
+                View analysis <i class="bi bi-arrow-right-short"></i>
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Shortcuts and Quick Panel Section -->
+<div class="row g-4 mb-4">
+    <!-- Quick Actions Panel -->
+    <div class="col-12 col-md-4">
+        <div class="card border-0 shadow-sm p-4 h-100">
+            <h5 class="fw-bold mb-3"><i class="bi bi-rocket-takeoff text-primary me-2"></i>Quick Actions</h5>
+            <p class="text-muted small mb-4">Jump straight into common workflows to speed up business management.</p>
+            <div class="d-grid gap-2">
+                <a href="{{ url_for('billing.billing_page') }}" class="btn btn-primary text-start py-2 px-3 fw-semibold d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-receipt-cutoff me-2"></i>Create New Invoice</span>
+                    <i class="bi bi-plus-lg"></i>
+                </a>
+                <a href="{{ url_for('products.list_products') }}?action=add" class="btn btn-light text-start py-2 px-3 fw-semibold d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-box-seam me-2"></i>Add Product Item</span>
+                    <i class="bi bi-plus-lg text-muted"></i>
+                </a>
+                <a href="{{ url_for('customers.list_customers') }}?action=add" class="btn btn-light text-start py-2 px-3 fw-semibold d-flex align-items-center justify-content-between">
+                    <span><i class="bi bi-person-plus me-2"></i>Register Customer</span>
+                    <i class="bi bi-plus-lg text-muted"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Alerts Panel -->
+    <div class="col-12 col-md-8">
+        <div class="card border-0 shadow-sm p-4 h-100">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="fw-bold mb-0"><i class="bi bi-exclamation-triangle text-warning me-2"></i>Low Stock Alert</h5>
+                <span class="badge bg-warning-subtle text-warning-emphasis">Threshold: &le; 10 Items</span>
+            </div>
+            {% if low_stock %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr class="small">
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Price</th>
+                            <th class="text-center">Stock</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for product in low_stock %}
+                        <tr>
+                            <td>
+                                <div class="fw-semibold">{{ product.name }}</div>
+                                <span class="text-muted small fs-7">ID: {{ product.id }}</span>
+                            </td>
+                            <td><span class="badge bg-light text-dark">{{ product.category }}</span></td>
+                            <td>{{ product.price | currency }}</td>
+                            <td class="text-center">
+                                <span class="badge bg-danger-subtle text-danger px-3 py-2 fw-bold">
+                                    {{ product.stock_quantity }}
+                                </span>
+                            </td>
+                            <td class="text-end">
+                                <a href="{{ url_for('products.list_products') }}?search={{ product.name }}" class="btn btn-sm btn-outline-primary px-3 fw-semibold">
+                                    Restock
+                                </a>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="d-flex flex-column align-items-center justify-content-center text-center p-5">
+                <div class="rounded-circle bg-success-subtle text-success p-3 mb-3">
+                    <i class="bi bi-check2-all fs-2"></i>
+                </div>
+                <h6 class="fw-bold mb-1">Stock is healthy!</h6>
+                <p class="text-muted small">All products currently have stock levels greater than 10 units.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions List -->
+<div class="card border-0 shadow-sm p-4 mb-4">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="fw-bold mb-0"><i class="bi bi-clock-history text-secondary me-2"></i>Recent Invoices</h5>
+        <a href="{{ url_for('billing.billing_history') }}" class="btn btn-sm btn-link fw-semibold text-decoration-none">
+            View All Invoices
+        </a>
+    </div>
+    {% if recent_bills %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="small text-uppercase">
+                    <th>Invoice No.</th>
+                    <th>Date</th>
+                    <th>Customer Name</th>
+                    <th>Subtotal</th>
+                    <th>GST Amount</th>
+                    <th>Grand Total</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for bill in recent_bills %}
+                <tr>
+                    <td class="fw-bold text-primary">{{ bill.invoice_number }}</td>
+                    <td>{{ bill.date.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>
+                        <div class="fw-semibold">{{ bill.customer.name if bill.customer else "Walk-in Customer" }}</div>
+                        <span class="text-muted small fs-7">{{ bill.customer.phone if bill.customer else "N/A" }}</span>
+                    </td>
+                    <td>{{ bill.subtotal | currency }}</td>
+                    <td>{{ bill.tax_amount | currency }}</td>
+                    <td class="fw-bold text-success">{{ bill.grand_total | currency }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('billing.view_invoice', invoice_number=bill.invoice_number) }}" class="btn btn-sm btn-outline-secondary" title="View Details">
+                            <i class="bi bi-eye"></i> View
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="d-flex flex-column align-items-center justify-content-center text-center p-5">
+        <div class="rounded-circle bg-light p-3 mb-3">
+            <i class="bi bi-receipt fs-2 text-muted"></i>
+        </div>
+        <h6 class="fw-bold mb-1">No sales recorded yet</h6>
+        <p class="text-muted small">Go to the 'New Invoice' tab to complete your first transaction.</p>
+        <a href="{{ url_for('billing.billing_page') }}" class="btn btn-primary px-4 fw-semibold mt-2">
+            Create Bill
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

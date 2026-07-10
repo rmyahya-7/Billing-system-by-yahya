@@ -1,0 +1,303 @@
+{% extends "base.html" %}
+
+{% block title %}Sales Reports - ApexBill{% endblock %}
+{% block page_title %}Sales & Performance Analytics{% endblock %}
+
+{% block head %}
+<!-- Chart.js CDN for interactive graphs -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Export Options & Title Bar -->
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+    <div>
+        <h5 class="fw-bold mb-0">Analytics & Financial Summaries</h5>
+        <p class="text-muted small mb-0">Track store performance, export records, and inspect best selling lines.</p>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+        <a href="{{ url_for('reports.export_csv') }}" class="btn btn-outline-primary d-flex align-items-center gap-2 fw-semibold px-3">
+            <i class="bi bi-filetype-csv"></i> Export CSV
+        </a>
+        <a href="{{ url_for('reports.export_excel') }}" class="btn btn-outline-success d-flex align-items-center gap-2 fw-semibold px-3">
+            <i class="bi bi-file-earmark-excel"></i> Export Excel
+        </a>
+    </div>
+</div>
+
+<!-- Loader Spinner Overlay -->
+<div id="reportsLoader" class="d-flex flex-column align-items-center justify-content-center py-5">
+    <div class="spinner-border text-primary mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+    <span class="text-muted fw-medium">Loading sales analytics...</span>
+</div>
+
+<!-- Reports Contents (Hidden during load) -->
+<div id="reportsContent" class="d-none animate-fade-in">
+    <!-- Quick Revenue Stats -->
+    <div class="row g-4 mb-4">
+        <!-- Today's Revenue -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm p-3 h-100 bg-primary-gradient text-white">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-white-50 mb-1 small fw-semibold text-uppercase">Today's Revenue</h6>
+                        <h3 class="fw-bold mb-0" id="statTodaySales">$0.00</h3>
+                    </div>
+                    <div class="p-2 bg-white-10 rounded-3">
+                        <i class="bi bi-calendar-event fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Revenue -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm p-3 h-100 bg-success-gradient text-white">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-white-50 mb-1 small fw-semibold text-uppercase">Weekly Revenue</h6>
+                        <h3 class="fw-bold mb-0" id="statWeeklySales">$0.00</h3>
+                    </div>
+                    <div class="p-2 bg-white-10 rounded-3">
+                        <i class="bi bi-calendar-range fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Monthly Revenue -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm p-3 h-100 bg-warning-gradient text-white">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-white-50 mb-1 small fw-semibold text-uppercase">Monthly Revenue</h6>
+                        <h3 class="fw-bold mb-0" id="statMonthlySales">$0.00</h3>
+                    </div>
+                    <div class="p-2 bg-white-10 rounded-3">
+                        <i class="bi bi-calendar-month fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Total Revenue -->
+        <div class="col-12 col-sm-6 col-xl-3">
+            <div class="card border-0 shadow-sm p-3 h-100 bg-danger-gradient text-white">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <h6 class="text-white-50 mb-1 small fw-semibold text-uppercase">Total Revenue</h6>
+                        <h3 class="fw-bold mb-0" id="statTotalRevenue">$0.00</h3>
+                    </div>
+                    <div class="p-2 bg-white-10 rounded-3">
+                        <i class="bi bi-wallet2 fs-3"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Analytics Details -->
+    <div class="row g-4 mb-4">
+        <!-- Sales Trend Line Chart -->
+        <div class="col-12 col-lg-8">
+            <div class="card border-0 shadow-sm p-4 h-100">
+                <h5 class="fw-bold mb-4"><i class="bi bi-graph-up text-primary me-2"></i>Weekly Sales Trend</h5>
+                <div style="position: relative; height: 300px; width: 100%;">
+                    <canvas id="salesTrendChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- Best Sellers -->
+        <div class="col-12 col-lg-4">
+            <div class="card border-0 shadow-sm p-4 h-100">
+                <h5 class="fw-bold mb-4"><i class="bi bi-fire text-danger me-2"></i>Best Selling Products</h5>
+                <div id="bestSellersContainer" class="d-flex flex-column gap-3">
+                    <!-- Dynamic Items will load here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Low Stock Inventory Warnings -->
+    <div class="card border-0 shadow-sm p-4 mb-4">
+        <h5 class="fw-bold mb-3 text-warning"><i class="bi bi-exclamation-triangle-fill me-2"></i>Low Stock Inventory Alert</h5>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr class="small text-uppercase">
+                        <th>Product ID</th>
+                        <th>Product Name</th>
+                        <th>Category</th>
+                        <th>Price</th>
+                        <th>GST %</th>
+                        <th class="text-center">Stock Remaining</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="lowStockTableBody">
+                    <!-- Dynamic Table Rows will load here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Format to dollar currency
+    function formatCurrency(val) {
+        return new Intl.NumberFormat('en-US', {
+            style: 'currency',
+            currency: 'USD'
+        }).format(val);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+        loadReportsData();
+    });
+
+    let salesChartInstance = null;
+
+    function loadReportsData() {
+        const loader = document.getElementById("reportsLoader");
+        const content = document.getElementById("reportsContent");
+
+        fetch("{{ url_for('reports.get_reports_data') }}")
+            .then(res => res.json())
+            .then(data => {
+                // Update Revenue summaries
+                document.getElementById("statTodaySales").innerText = formatCurrency(data.today_sales);
+                document.getElementById("statWeeklySales").innerText = formatCurrency(data.weekly_sales);
+                document.getElementById("statMonthlySales").innerText = formatCurrency(data.monthly_sales);
+                document.getElementById("statTotalRevenue").innerText = formatCurrency(data.total_revenue);
+
+                // Load Best Selling Products
+                const bsContainer = document.getElementById("bestSellersContainer");
+                bsContainer.innerHTML = "";
+                if (data.best_sellers.length === 0) {
+                    bsContainer.innerHTML = `
+                        <div class="text-center text-muted py-4 small">
+                            <i class="bi bi-clipboard-x fs-3 d-block mb-2 text-muted"></i>
+                            No sales data recorded yet.
+                        </div>
+                    `;
+                } else {
+                    data.best_sellers.forEach((item, index) => {
+                        const colors = ['bg-primary', 'bg-success', 'bg-warning', 'bg-info', 'bg-secondary'];
+                        const colorClass = colors[index % colors.length];
+                        
+                        const itemHtml = `
+                            <div class="d-flex align-items-center justify-content-between p-3 rounded bg-light border-start border-4 border-primary">
+                                <div class="d-flex align-items-center gap-3">
+                                    <span class="badge ${colorClass} px-2.5 py-1.5 fw-bold text-white fs-6" style="min-width: 32px;">#${index + 1}</span>
+                                    <div>
+                                        <div class="fw-semibold text-truncate" style="max-width: 160px;">${item.product_name}</div>
+                                        <span class="text-muted small">Sales Quantity</span>
+                                    </div>
+                                </div>
+                                <span class="badge bg-dark-subtle text-dark-emphasis px-3 py-2 fw-bold rounded-pill">${item.quantity} units</span>
+                            </div>
+                        `;
+                        bsContainer.insertAdjacentHTML('beforeend', itemHtml);
+                    });
+                }
+
+                // Load Low Stock Products
+                const lsTableBody = document.getElementById("lowStockTableBody");
+                lsTableBody.innerHTML = "";
+                if (data.low_stock.length === 0) {
+                    lsTableBody.innerHTML = `
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4 small">
+                                <i class="bi bi-check2-circle text-success fs-3 d-block mb-2"></i>
+                                Inventory levels are completely healthy.
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    data.low_stock.forEach(prod => {
+                        const rowHtml = `
+                            <tr>
+                                <td class="fw-semibold">#${prod.id}</td>
+                                <td class="fw-bold">${prod.name}</td>
+                                <td><span class="badge bg-light text-dark">${prod.category}</span></td>
+                                <td>${formatCurrency(prod.price)}</td>
+                                <td>${prod.gst_percentage}%</td>
+                                <td class="text-center">
+                                    <span class="badge bg-danger-subtle text-danger px-3 py-2 fw-bold">
+                                        ${prod.stock_quantity}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('products.list_products') }}?search=${encodeURIComponent(prod.name)}" class="btn btn-sm btn-outline-warning fw-semibold px-3">
+                                        Restock
+                                    </a>
+                                </td>
+                            </tr>
+                        `;
+                        lsTableBody.insertAdjacentHTML('beforeend', rowHtml);
+                    });
+                }
+
+                // Initialize Chart.js Trend Line Graph
+                const ctx = document.getElementById('salesTrendChart').getContext('2d');
+                
+                // Destroy old instance if redraw happens
+                if (salesChartInstance) {
+                    salesChartInstance.destroy();
+                }
+
+                salesChartInstance = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: data.chart_data.labels,
+                        datasets: [{
+                            label: 'Daily Revenue ($)',
+                            data: data.chart_data.sales,
+                            borderColor: '#0d6efd',
+                            backgroundColor: 'rgba(13, 110, 253, 0.05)',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.35,
+                            pointBackgroundColor: '#0d6efd',
+                            pointBorderColor: '#fff',
+                            pointHoverRadius: 7
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(0, 0, 0, 0.05)'
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                }
+                            }
+                        }
+                    }
+                });
+
+                // Transition states
+                loader.classList.add("d-none");
+                content.classList.remove("d-none");
+            })
+            .catch(err => {
+                console.error("Error fetching reports:", err);
+                showToast("Failed to load report analytics.", "danger");
+            });
+    }
+</script>
+{% endblock %}

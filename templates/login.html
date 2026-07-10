@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Billing Management System{% endblock %}
+
+{% block auth_content %}
+<div class="auth-card-wrapper">
+    <div class="card auth-card border-0 shadow-lg overflow-hidden">
+        <div class="row g-0">
+            <!-- Left Branding Panel (Hidden on mobile) -->
+            <div class="col-md-6 bg-primary text-white d-none d-md-flex flex-column justify-content-between p-5 branding-panel">
+                <div class="brand-info">
+                    <div class="d-flex align-items-center gap-2 mb-4">
+                        <i class="bi bi-wallet2 fs-3 text-white"></i>
+                        <span class="fs-4 fw-bold">ApexBill</span>
+                    </div>
+                    <h3 class="fw-bold lh-sm mb-3">Enterprise Billing & Stock Control</h3>
+                    <p class="text-white-50 small">Manage your business seamlessly. Track inventory, register clients, process checkout transactions, and download detailed financial audits.</p>
+                </div>
+                <div class="branding-footer text-white-50 small">
+                    © 2026 ApexBill. All rights reserved.
+                </div>
+            </div>
+
+            <!-- Right Login Form Panel -->
+            <div class="col-md-6 p-4 p-md-5 d-flex flex-column justify-content-center form-panel">
+                <div class="text-center text-md-start mb-4">
+                    <div class="d-md-none d-inline-flex align-items-center gap-2 mb-3">
+                        <i class="bi bi-wallet2 fs-3 text-primary"></i>
+                        <span class="fs-4 fw-bold text-primary">ApexBill</span>
+                    </div>
+                    <h4 class="fw-bold mb-1">Welcome back</h4>
+                    <p class="text-muted small">Please sign in to access your administrative dashboard.</p>
+                </div>
+
+                <!-- Session Flash Messages inside Login Container -->
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} alert-dismissible fade show border-0 py-2 px-3 mb-3 small" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form action="{{ url_for('auth.login') }}" method="POST" class="needs-validation" novalidate onsubmit="return handleLoginSubmit(event)">
+                    <!-- Username field -->
+                    <div class="mb-3">
+                        <label for="username" class="form-label small fw-semibold">Username</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-muted"></i></span>
+                            <input type="text" class="form-control bg-light border-start-0 ps-0" id="username" name="username" placeholder="Enter username" required autocomplete="username">
+                            <div class="invalid-feedback">Please enter your username.</div>
+                        </div>
+                    </div>
+
+                    <!-- Password field -->
+                    <div class="mb-4">
+                        <label for="password" class="form-label small fw-semibold">Password</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-muted"></i></span>
+                            <input type="password" class="form-control bg-light border-start-0 border-end-0 ps-0" id="password" name="password" placeholder="Enter password" required autocomplete="current-password">
+                            <button class="btn btn-light border border-start-0 text-muted" type="button" onclick="togglePasswordVisibility(this)">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                            <div class="invalid-feedback">Please enter your password.</div>
+                        </div>
+                    </div>
+
+                    <!-- Sign In Action -->
+                    <button type="submit" class="btn btn-primary w-100 py-2 d-flex align-items-center justify-content-center gap-2 fw-semibold" id="loginBtn">
+                        <span>Sign In</span>
+                        <div class="spinner-border spinner-border-sm d-none" role="status" id="loginSpinner"></div>
+                    </button>
+                </form>
+
+                <div class="mt-4 text-center">
+                    <span class="text-muted small">Default admin username: <code class="user-select-all">admin</code> / <code class="user-select-all">admin123</code></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Form Validation logic
+    (function () {
+        'use strict'
+        var forms = document.querySelectorAll('.needs-validation')
+        Array.prototype.slice.call(forms)
+            .forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+    })()
+
+    // Toggle password view
+    function togglePasswordVisibility(button) {
+        const input = button.closest('.input-group').querySelector('input');
+        const icon = button.querySelector('i');
+        if (input.type === 'password') {
+            input.type = 'text';
+            icon.className = 'bi bi-eye-slash';
+        } else {
+            input.type = 'password';
+            icon.className = 'bi bi-eye';
+        }
+    }
+
+    // Submit UI loader trigger
+    function handleLoginSubmit(event) {
+        const form = event.currentTarget;
+        if (form.checkValidity()) {
+            const btn = document.getElementById('loginBtn');
+            const spinner = document.getElementById('loginSpinner');
+            btn.disabled = true;
+            spinner.classList.remove('d-none');
+            return true;
+        }
+        return false;
+    }
+</script>
+{% endblock %}

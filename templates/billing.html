@@ -1,0 +1,475 @@
+{% extends "base.html" %}
+
+{% block title %}New Invoice - ApexBill{% endblock %}
+{% block page_title %}Generate Transaction Invoice{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+    <!-- Left Column: Search & Cart Lines -->
+    <div class="col-12 col-xl-8">
+        <!-- Product Search Panel -->
+        <div class="card border-0 shadow-sm p-4 mb-4">
+            <h6 class="fw-bold mb-3"><i class="bi bi-search text-primary me-2"></i>Find Product Catalog</h6>
+            <div class="row g-3 align-items-center">
+                <!-- Search mode toggle -->
+                <div class="col-md-7 position-relative">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light"><i class="bi bi-upc-scan" id="searchModeIcon"></i></span>
+                        <input type="text" id="billingSearchInput" class="form-control bg-light" placeholder="Search by name, category, or barcode..." autocomplete="off">
+                    </div>
+                    <!-- Search Results Autocomplete Dropdown -->
+                    <div id="searchResultsDropdown" class="autocomplete-dropdown shadow-lg rounded-3 border-0 d-none">
+                        <!-- Filled by JS -->
+                    </div>
+                </div>
+                
+                <div class="col-md-3">
+                    <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="barcodeModeSwitch">
+                        <label class="form-check-label small fw-semibold" for="barcodeModeSwitch">Barcode Scanner Mode</label>
+                    </div>
+                </div>
+
+                <div class="col-md-2">
+                    <button class="btn btn-primary w-100 fw-semibold" onclick="triggerSearchSelect()">Add Item</button>
+                </div>
+            </div>
+            <div id="barcodeHelperText" class="text-muted small mt-2 d-none">
+                <i class="bi bi-info-circle me-1"></i> Barcode mode active. Focus the search bar and scan. Pressing Enter will automatically add the item.
+            </div>
+        </div>
+
+        <!-- Billing Invoice Cart Table -->
+        <div class="card border-0 shadow-sm p-4">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+                <h5 class="fw-bold mb-0">Invoice Line Items</h5>
+                <button class="btn btn-sm btn-outline-danger fw-semibold" onclick="clearCart()">
+                    <i class="bi bi-trash me-1"></i> Clear Cart
+                </button>
+            </div>
+            
+            <div class="table-responsive" style="min-height: 250px;">
+                <table class="table table-hover align-middle mb-0" id="cartTable">
+                    <thead class="table-light">
+                        <tr class="small text-uppercase">
+                            <th>Product Details</th>
+                            <th>Unit Price</th>
+                            <th class="text-center" style="width: 150px;">Qty</th>
+                            <th>GST %</th>
+                            <th>GST Amount</th>
+                            <th>Subtotal</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cartTableBody">
+                        <!-- Filled dynamically by JS -->
+                        <tr id="emptyCartRow">
+                            <td colspan="7" class="text-center text-muted py-5">
+                                <i class="bi bi-cart-x fs-1 d-block mb-3 text-muted"></i>
+                                Cart is empty. Search and add products above.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Checkout Details -->
+    <div class="col-12 col-xl-4">
+        <!-- Customer & Order details -->
+        <div class="card border-0 shadow-sm p-4 mb-4">
+            <h5 class="fw-bold mb-3"><i class="bi bi-person text-success me-2"></i>Link Customer</h5>
+            <div class="mb-3">
+                <label for="customerSelect" class="form-label small fw-semibold">Registered Customer</label>
+                <div class="d-flex gap-2">
+                    <select id="customerSelect" class="form-select bg-light border-0">
+                        <option value="null" selected>Walk-in Customer (Guest)</option>
+                        {% for customer in customers %}
+                            <option value="{{ customer.id }}" data-phone="{{ customer.phone }}" data-email="{{ customer.email }}">{{ customer.name }} ({{ customer.phone }})</option>
+                        {% endfor %}
+                    </select>
+                    <a href="{{ url_for('customers.list_customers') }}?action=add" class="btn btn-outline-success" title="Add Customer Record">
+                        <i class="bi bi-person-plus"></i>
+                    </a>
+                </div>
+            </div>
+            <div class="customer-info-box p-3 bg-light rounded d-none" id="selectedCustomerInfo">
+                <div class="fw-bold id-name" id="custBoxName">-</div>
+                <div class="small text-muted mb-1" id="custBoxPhone">-</div>
+                <div class="small text-muted" id="custBoxEmail">-</div>
+            </div>
+        </div>
+
+        <!-- Summary & Generate Bill -->
+        <div class="card border-0 shadow-sm p-4">
+            <h5 class="fw-bold mb-4"><i class="bi bi-wallet2 text-warning me-2"></i>Invoice Summary</h5>
+            
+            <div class="d-flex justify-content-between mb-2">
+                <span class="text-muted small">Subtotal</span>
+                <span class="fw-semibold" id="sumSubtotal">$0.00</span>
+            </div>
+            <div class="d-flex justify-content-between mb-3 pb-3 border-bottom">
+                <span class="text-muted small">Estimated GST</span>
+                <span class="fw-semibold text-danger" id="sumGst">$0.00</span>
+            </div>
+            
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <span class="fw-bold text-dark fs-5">Grand Total</span>
+                <span class="fw-bold text-success fs-3" id="sumGrandTotal">$0.00</span>
+            </div>
+
+            <button class="btn btn-primary w-100 py-3 d-flex align-items-center justify-content-center gap-2 fw-semibold fs-5" onclick="generateInvoice()" id="generateBtn">
+                <i class="bi bi-check-circle-fill"></i>
+                <span>Generate Invoice</span>
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Cart Data Structure
+    let cart = [];
+
+    // Search and Autocomplete Logic
+    const searchInput = document.getElementById("billingSearchInput");
+    const dropdown = document.getElementById("searchResultsDropdown");
+    const barcodeSwitch = document.getElementById("barcodeModeSwitch");
+    const searchModeIcon = document.getElementById("searchModeIcon");
+    const barcodeHelper = document.getElementById("barcodeHelperText");
+
+    let selectedDropdownIndex = -1;
+    let productsList = [];
+
+    barcodeSwitch.addEventListener("change", () => {
+        const isBarcode = barcodeSwitch.checked;
+        if (isBarcode) {
+            searchModeIcon.className = "bi bi-upc-scan text-primary";
+            barcodeHelper.classList.remove("d-none");
+            searchInput.placeholder = "Scan barcode or type exact barcode and press Enter...";
+        } else {
+            searchModeIcon.className = "bi bi-search";
+            barcodeHelper.classList.add("d-none");
+            searchInput.placeholder = "Search by name, category, or barcode...";
+        }
+        searchInput.focus();
+        dropdown.classList.add("d-none");
+    });
+
+    searchInput.addEventListener("input", () => {
+        const val = searchInput.value.trim();
+        if (val.length < 2) {
+            dropdown.classList.add("d-none");
+            return;
+        }
+        
+        // Skip listing lookup in barcode mode until enter is hit
+        if (barcodeSwitch.checked) return;
+
+        fetch(`/billing/search-product?q=${encodeURIComponent(val)}`)
+            .then(res => res.json())
+            .then(data => {
+                productsList = data;
+                renderDropdown(data);
+            });
+    });
+
+    // Handle enter and navigation on input box
+    searchInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+            e.preventDefault();
+            const isBarcode = barcodeSwitch.checked;
+            
+            if (isBarcode) {
+                const code = searchInput.value.trim();
+                if (!code) return;
+                fetch(`/billing/search-product?barcode=true&q=${encodeURIComponent(code)}`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.length > 0) {
+                            addToCart(data[0]);
+                            searchInput.value = "";
+                            showToast(`${data[0].name} added to invoice.`, "success");
+                        } else {
+                            showToast("No product found with matching barcode.", "danger");
+                        }
+                    });
+            } else {
+                if (selectedDropdownIndex > -1 && productsList.length > 0) {
+                    addToCart(productsList[selectedDropdownIndex]);
+                    dropdown.classList.add("d-none");
+                    searchInput.value = "";
+                } else if (productsList.length > 0) {
+                    addToCart(productsList[0]);
+                    dropdown.classList.add("d-none");
+                    searchInput.value = "";
+                }
+            }
+        }
+    });
+
+    function renderDropdown(items) {
+        dropdown.innerHTML = "";
+        selectedDropdownIndex = -1;
+
+        if (items.length === 0) {
+            dropdown.innerHTML = `<div class="p-3 text-center text-muted small">No products found.</div>`;
+            dropdown.classList.remove("d-none");
+            return;
+        }
+
+        items.forEach((item, index) => {
+            const row = document.createElement("div");
+            row.className = "autocomplete-item p-3 border-bottom d-flex align-items-center justify-content-between cursor-pointer";
+            row.innerHTML = `
+                <div>
+                    <div class="fw-bold">${item.name}</div>
+                    <span class="badge bg-light text-dark small">${item.category}</span>
+                    <span class="text-muted small ms-2">Stock: ${item.stock_quantity}</span>
+                </div>
+                <div class="text-primary fw-bold">$${item.price.toFixed(2)}</div>
+            `;
+            row.addEventListener("click", () => {
+                addToCart(item);
+                dropdown.classList.add("d-none");
+                searchInput.value = "";
+            });
+            dropdown.appendChild(row);
+        });
+
+        dropdown.classList.remove("d-none");
+    }
+
+    // Dismiss dropdown when clicking outside
+    document.addEventListener("click", (e) => {
+        if (e.target !== searchInput && e.target !== dropdown && !dropdown.contains(e.target)) {
+            dropdown.classList.add("d-none");
+        }
+    });
+
+    // Customer Selection detail panel toggle
+    const customerSelect = document.getElementById("customerSelect");
+    const custInfoBox = document.getElementById("selectedCustomerInfo");
+    
+    customerSelect.addEventListener("change", () => {
+        const val = customerSelect.value;
+        if (val === "null") {
+            custInfoBox.classList.add("d-none");
+        } else {
+            const opt = customerSelect.options[customerSelect.selectedIndex];
+            document.getElementById("custBoxName").innerText = opt.text;
+            document.getElementById("custBoxPhone").innerText = "Phone: " + opt.getAttribute("data-phone");
+            document.getElementById("custBoxEmail").innerText = "Email: " + (opt.getAttribute("data-email") || "N/A");
+            custInfoBox.classList.remove("d-none");
+        }
+    });
+
+    // Add product to Cart array
+    function addToCart(product) {
+        if (product.stock_quantity <= 0) {
+            showToast(`"${product.name}" is completely out of stock.`, "danger");
+            return;
+        }
+
+        const existing = cart.find(item => item.id === product.id);
+        if (existing) {
+            if (existing.quantity + 1 > product.stock_quantity) {
+                showToast(`Cannot add more "${product.name}". Only ${product.stock_quantity} in stock.`, "danger");
+                return;
+            }
+            existing.quantity += 1;
+        } else {
+            cart.push({
+                id: product.id,
+                name: product.name,
+                price: product.price,
+                gst_percentage: product.gst_percentage,
+                stock_quantity: product.stock_quantity,
+                quantity: 1
+            });
+        }
+        renderCart();
+    }
+
+    // Update quantity manually
+    function updateQty(id, qty) {
+        const item = cart.find(i => i.id === id);
+        if (!item) return;
+
+        qty = parseInt(qty);
+        if (isNaN(qty) || qty <= 0) {
+            removeFromCart(id);
+            return;
+        }
+
+        if (qty > item.stock_quantity) {
+            showToast(`Requested quantity for ${item.name} exceeds available stock (${item.stock_quantity}).`, "danger");
+            item.quantity = item.stock_quantity;
+        } else {
+            item.quantity = qty;
+        }
+        renderCart();
+    }
+
+    // Remove from cart
+    function removeFromCart(id) {
+        cart = cart.filter(i => i.id !== id);
+        renderCart();
+    }
+
+    // Clear cart entirely
+    function clearCart() {
+        cart = [];
+        renderCart();
+    }
+
+    // Render cart items to Table
+    function renderCart() {
+        const body = document.getElementById("cartTableBody");
+        const emptyRow = document.getElementById("emptyCartRow");
+
+        // Remove all rows except empty text
+        const rows = body.querySelectorAll("tr:not(#emptyCartRow)");
+        rows.forEach(r => r.remove());
+
+        if (cart.length === 0) {
+            emptyRow.classList.remove("d-none");
+            updateSummary(0, 0, 0);
+            return;
+        }
+
+        emptyRow.classList.add("d-none");
+        let subtotal = 0.0;
+        let tax = 0.0;
+
+        cart.forEach(item => {
+            const lineSubtotal = item.price * item.quantity;
+            const lineGst = lineSubtotal * (item.gst_percentage / 100.0);
+            
+            subtotal += lineSubtotal;
+            tax += lineGst;
+
+            const tr = document.createElement("tr");
+            tr.innerHTML = `
+                <td>
+                    <div class="fw-bold">${item.name}</div>
+                    <span class="text-muted small">Stock Available: ${item.stock_quantity}</span>
+                </td>
+                <td>$${item.price.toFixed(2)}</td>
+                <td>
+                    <input type="number" class="form-control form-control-sm text-center fw-semibold" value="${item.quantity}" min="1" max="${item.stock_quantity}" onchange="updateQty(${item.id}, this.value)">
+                </td>
+                <td>${item.gst_percentage}%</td>
+                <td>$${lineGst.toFixed(2)}</td>
+                <td class="fw-bold text-dark">$${(lineSubtotal + lineGst).toFixed(2)}</td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${item.id})"><i class="bi bi-x-lg"></i></button>
+                </td>
+            `;
+            body.appendChild(tr);
+        });
+
+        const grandTotal = subtotal + tax;
+        updateSummary(subtotal, tax, grandTotal);
+    }
+
+    function updateSummary(sub, tax, grand) {
+        document.getElementById("sumSubtotal").innerText = `$${sub.toFixed(2)}`;
+        document.getElementById("sumGst").innerText = `$${tax.toFixed(2)}`;
+        document.getElementById("sumGrandTotal").innerText = `$${grand.toFixed(2)}`;
+    }
+
+    // Trigger adding search item manually
+    function triggerSearchSelect() {
+        const val = searchInput.value.trim();
+        if (!val) {
+            showToast("Please enter a product name or scan a barcode first.", "warning");
+            return;
+        }
+
+        const isBarcode = barcodeSwitch.checked;
+        if (isBarcode) {
+            fetch(`/billing/search-product?barcode=true&q=${encodeURIComponent(val)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        addToCart(data[0]);
+                        searchInput.value = "";
+                        showToast(`"${data[0].name}" added to invoice.`, "success");
+                    } else {
+                        showToast("No product found with matching barcode.", "danger");
+                    }
+                })
+                .catch(err => {
+                    console.error("Barcode lookup error:", err);
+                    showToast("Failed to lookup barcode.", "danger");
+                });
+        } else {
+            fetch(`/billing/search-product?q=${encodeURIComponent(val)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.length > 0) {
+                        addToCart(data[0]);
+                        searchInput.value = "";
+                        dropdown.classList.add("d-none");
+                        showToast(`"${data[0].name}" added to invoice.`, "success");
+                    } else {
+                        showToast("No matching products found.", "danger");
+                    }
+                })
+                .catch(err => {
+                    console.error("Search lookup error:", err);
+                    showToast("Failed to search products.", "danger");
+                });
+        }
+    }
+
+    // Submit invoice creation
+    function generateInvoice() {
+        if (cart.length === 0) {
+            showToast("Cannot generate invoice: Cart is empty.", "danger");
+            return;
+        }
+
+        const generateBtn = document.getElementById("generateBtn");
+        generateBtn.disabled = true;
+
+        const customerId = customerSelect.value;
+        const payload = {
+            customer_id: customerId,
+            items: cart.map(item => ({
+                product_id: item.id,
+                quantity: item.quantity
+            }))
+        };
+
+        fetch("{{ url_for('billing.generate_bill') }}", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(res => res.json())
+        .then(data => {
+            if (data.success) {
+                showToast("Invoice processed successfully!", "success");
+                // Open invoice page automatically
+                setTimeout(() => {
+                    window.location.href = `/invoice/${data.invoice_number}`;
+                }, 1000);
+            } else {
+                showToast(data.message || "Failed to process transaction.", "danger");
+                generateBtn.disabled = false;
+            }
+        })
+        .catch(err => {
+            console.error("Billing error:", err);
+            showToast("Server communication failure.", "danger");
+            generateBtn.disabled = false;
+        });
+    }
+</script>
+{% endblock %}

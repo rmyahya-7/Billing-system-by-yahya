@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}Inventory Products - ApexBill{% endblock %}
+{% block page_title %}Product Inventory{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Header -->
+<div class="card border-0 shadow-sm p-4 mb-4">
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+        <!-- Search bar -->
+        <form action="{{ url_for('products.list_products') }}" method="GET" class="d-flex gap-2 flex-grow-1" style="max-width: 450px;">
+            <div class="input-group">
+                <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" name="search" class="form-control bg-light border-start-0" placeholder="Search by name, category, or barcode..." value="{{ search }}">
+                {% if search %}
+                <a href="{{ url_for('products.list_products') }}" class="btn btn-outline-secondary d-flex align-items-center">
+                    <i class="bi bi-x-lg"></i>
+                </a>
+                {% endif %}
+            </div>
+            <button type="submit" class="btn btn-primary fw-semibold px-4">Search</button>
+        </form>
+        
+        <!-- Add Product Button -->
+        <button class="btn btn-success d-flex align-items-center gap-2 fw-semibold px-4" onclick="openAddProductModal()">
+            <i class="bi bi-plus-lg"></i> Add Product
+        </button>
+    </div>
+</div>
+
+<!-- Products Table Card -->
+<div class="card border-0 shadow-sm p-4 mb-4">
+    {% if products %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr class="small text-uppercase">
+                    <th>ID</th>
+                    <th>Product Details</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>GST %</th>
+                    <th class="text-center">Stock Level</th>
+                    <th>Barcode</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for product in products %}
+                <tr>
+                    <td class="fw-semibold text-muted">#{{ product.id }}</td>
+                    <td>
+                        <div class="fw-bold fs-6 text-dark">{{ product.name }}</div>
+                    </td>
+                    <td><span class="badge bg-light text-dark-emphasis px-3 py-1.5">{{ product.category }}</span></td>
+                    <td class="fw-semibold">{{ product.price | currency }}</td>
+                    <td>{{ product.gst_percentage }}%</td>
+                    <td class="text-center">
+                        {% if product.stock_quantity <= 0 %}
+                            <span class="badge bg-danger-subtle text-danger px-3 py-2 fw-bold w-75">Out of Stock</span>
+                        {% elif product.stock_quantity <= 10 %}
+                            <span class="badge bg-warning-subtle text-warning px-3 py-2 fw-bold w-75">{{ product.stock_quantity }} (Low)</span>
+                        {% else %}
+                            <span class="badge bg-success-subtle text-success px-3 py-2 fw-bold w-75">{{ product.stock_quantity }} Available</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if product.barcode %}
+                            <code class="text-dark bg-light px-2.5 py-1.5 rounded text-uppercase small"><i class="bi bi-upc-scan me-1 text-muted"></i>{{ product.barcode }}</code>
+                        {% else %}
+                            <span class="text-muted small">No barcode</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                            <!-- Edit Button -->
+                            <button class="btn btn-sm btn-outline-primary" onclick="openEditProductModal({{ product.to_dict() | tojson }})" title="Edit Product">
+                                <i class="bi bi-pencil-square"></i>
+                            </button>
+                            <!-- Delete Button -->
+                            <form action="{{ url_for('products.delete_product', id=product.id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this product? All transaction history remains unchanged.');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete Product">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="d-flex flex-column align-items-center justify-content-center text-center p-5">
+        <div class="rounded-circle bg-light p-3 mb-3">
+            <i class="bi bi-box-seam fs-2 text-muted"></i>
+        </div>
+        <h6 class="fw-bold mb-1">No products found</h6>
+        <p class="text-muted small">Add items to inventory or try searching with another keyword.</p>
+        <button class="btn btn-primary px-4 fw-semibold mt-2" onclick="openAddProductModal()">
+            Create First Product
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ==========================================
+     ADD PRODUCT DIALOG MODAL
+     ========================================== -->
+<dialog id="addProductModal" closedby="any" class="custom-dialog-modal border-0 shadow-lg rounded-3 p-0" aria-labelledby="addTitle">
+    <div class="dialog-header d-flex align-items-center justify-content-between p-3 bg-primary text-white">
+        <h5 id="addTitle" class="fw-bold mb-0">Add New Product</h5>
+        <button class="btn-close btn-close-white" onclick="document.getElementById('addProductModal').close()"></button>
+    </div>
+    <div class="dialog-body p-4">
+        <form action="{{ url_for('products.add_product') }}" method="POST" class="needs-validation" novalidate>
+            <div class="mb-3">
+                <label for="add_name" class="form-label small fw-semibold">Product Name</label>
+                <input type="text" name="name" id="add_name" class="form-control" placeholder="Enter product name" required>
+                <div class="invalid-feedback">Product name is required.</div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="add_category" class="form-label small fw-semibold">Category</label>
+                    <input type="text" name="category" id="add_category" class="form-control" placeholder="e.g. Electronics, Grocery" required>
+                    <div class="invalid-feedback">Category is required.</div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="add_barcode" class="form-label small fw-semibold">Barcode (Optional)</label>
+                    <input type="text" name="barcode" id="add_barcode" class="form-control" placeholder="UPC / EAN identifier">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="add_price" class="form-label small fw-semibold">Unit Price ($)</label>
+                    <input type="number" name="price" id="add_price" class="form-control" step="0.01" min="0" placeholder="0.00" required>
+                    <div class="invalid-feedback">Price must be 0 or positive.</div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="add_stock" class="form-label small fw-semibold">Stock Quantity</label>
+                    <input type="number" name="stock_quantity" id="add_stock" class="form-control" min="0" placeholder="0" required>
+                    <div class="invalid-feedback">Stock quantity must be 0 or positive.</div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="add_gst" class="form-label small fw-semibold">GST Rate (%)</label>
+                    <input type="number" name="gst_percentage" id="add_gst" class="form-control" step="0.1" min="0" placeholder="0.0" required>
+                    <div class="invalid-feedback">GST % must be 0 or positive.</div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-light px-4 fw-semibold" onclick="document.getElementById('addProductModal').close()">Cancel</button>
+                <button type="submit" class="btn btn-primary px-4 fw-semibold">Save Product</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+
+<!-- ==========================================
+     EDIT PRODUCT DIALOG MODAL
+     ========================================== -->
+<dialog id="editProductModal" closedby="any" class="custom-dialog-modal border-0 shadow-lg rounded-3 p-0" aria-labelledby="editTitle">
+    <div class="dialog-header d-flex align-items-center justify-content-between p-3 bg-primary text-white">
+        <h5 id="editTitle" class="fw-bold mb-0">Modify Product</h5>
+        <button class="btn-close btn-close-white" onclick="document.getElementById('editProductModal').close()"></button>
+    </div>
+    <div class="dialog-body p-4">
+        <form id="editProductForm" action="" method="POST" class="needs-validation" novalidate>
+            <div class="mb-3">
+                <label for="edit_name" class="form-label small fw-semibold">Product Name</label>
+                <input type="text" name="name" id="edit_name" class="form-control" placeholder="Enter product name" required>
+                <div class="invalid-feedback">Product name is required.</div>
+            </div>
+            
+            <div class="row">
+                <div class="col-md-6 mb-3">
+                    <label for="edit_category" class="form-label small fw-semibold">Category</label>
+                    <input type="text" name="category" id="edit_category" class="form-control" required>
+                    <div class="invalid-feedback">Category is required.</div>
+                </div>
+                <div class="col-md-6 mb-3">
+                    <label for="edit_barcode" class="form-label small fw-semibold">Barcode (Optional)</label>
+                    <input type="text" name="barcode" id="edit_barcode" class="form-control">
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-md-4 mb-3">
+                    <label for="edit_price" class="form-label small fw-semibold">Unit Price ($)</label>
+                    <input type="number" name="price" id="edit_price" class="form-control" step="0.01" min="0" required>
+                    <div class="invalid-feedback">Price must be positive.</div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="edit_stock" class="form-label small fw-semibold">Stock Quantity</label>
+                    <input type="number" name="stock_quantity" id="edit_stock" class="form-control" min="0" required>
+                    <div class="invalid-feedback">Stock must be positive.</div>
+                </div>
+                <div class="col-md-4 mb-3">
+                    <label for="edit_gst" class="form-label small fw-semibold">GST Rate (%)</label>
+                    <input type="number" name="gst_percentage" id="edit_gst" class="form-control" step="0.1" min="0" required>
+                    <div class="invalid-feedback">GST % must be positive.</div>
+                </div>
+            </div>
+
+            <div class="d-flex justify-content-end gap-2 mt-4">
+                <button type="button" class="btn btn-light px-4 fw-semibold" onclick="document.getElementById('editProductModal').close()">Cancel</button>
+                <button type="submit" class="btn btn-primary px-4 fw-semibold">Update Product</button>
+            </div>
+        </form>
+    </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Open Dialog handlers
+    function openAddProductModal() {
+        const modal = document.getElementById('addProductModal');
+        modal.showModal();
+    }
+
+    function openEditProductModal(product) {
+        const modal = document.getElementById('editProductModal');
+        const form = document.getElementById('editProductForm');
+        
+        // Dynamically point action URL
+        form.action = `/products/edit/${product.id}`;
+        
+        document.getElementById('edit_name').value = product.name;
+        document.getElementById('edit_category').value = product.category;
+        document.getElementById('edit_barcode').value = product.barcode || '';
+        document.getElementById('edit_price').value = product.price;
+        document.getElementById('edit_stock').value = product.stock_quantity;
+        document.getElementById('edit_gst').value = product.gst_percentage;
+        
+        modal.showModal();
+    }
+
+    // Modern Dialog Fallback for Backdrops (Safaris or browsers without closedby support)
+    document.querySelectorAll('dialog').forEach(dialog => {
+        if (!('closedBy' in HTMLDialogElement.prototype)) {
+            dialog.addEventListener('click', (event) => {
+                if (event.target !== dialog) return;
+                const rect = dialog.getBoundingClientRect();
+                const isDialogContent = (
+                    rect.top <= event.clientY &&
+                    event.clientY <= rect.top + rect.height &&
+                    rect.left <= event.clientX &&
+                    event.clientX <= rect.left + rect.width
+                );
+                if (isDialogContent) return;
+                dialog.close();
+            });
+        }
+    });
+
+    // Form inputs checks
+    (function () {
+        'use strict'
+        var forms = document.querySelectorAll('.needs-validation')
+        Array.prototype.slice.call(forms)
+            .forEach(function (form) {
+                form.addEventListener('submit', function (event) {
+                    if (!form.checkValidity()) {
+                        event.preventDefault()
+                        event.stopPropagation()
+                    }
+                    form.classList.add('was-validated')
+                }, false)
+            })
+    })()
+
+    // Trigger add modal directly if requested by URL query
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('action') === 'add') {
+        openAddProductModal();
+    }
+</script>
+{% endblock %}
